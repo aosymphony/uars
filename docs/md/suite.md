@@ -10,7 +10,7 @@ topic: suite
 
 | member | role | why it belongs | commands |
 |---|---|---|---|
-| usrm | product | a product of the suite (accounts) | 125 |
+| usrm | product | a product of the suite (accounts) | 130 |
 | idra | product | a product of the suite (identity) | 24 |
 | usrl | substrate | the user library usrm and every family with authenticated activities compile in: accounts, roles, sessions, the access checks (a library, no commands of its own) | — |
 | idpr | substrate | the identity provider interface every AO service authenticates through: the principal, assurance levels, the token rules, the provider manifest | 20 |
@@ -33,6 +33,7 @@ The tasks are the suite's one grouping: `aoex idau`, the view Commands by task a
 | Roles and rights | idpr | list requirements |
 | Approvals | usrm | grant approval · list approvals · reject approval · request approval · show approval |
 | Access governance | usrm | apply lifecycle-rules · approve access-request · close access-review · create access-review · decide access-review · define access-approver · define lifecycle-rule · drop lifecycle-rule · end access-request · export access-evidence · list access-approvers · list access-requests · list access-reviews · list lifecycle-rules · reject access-request · remind access-review · request access · review access confirm · show access-review · verify access-evidence |
+| SCIM provisioning | usrm | create scim-group-mapping · delete scim-group-mapping · list scim-accounts · list scim-groups · show scim-endpoint |
 | Service accounts and break-glass | usrm | check break-glass · check service-account · create service-account · define break-glass · drop service-account · list service-accounts · rotate service-account · service-account session · show break-glass |
 | Federation | idra | add sp · list sps · refresh mds · remove sp · show metadata · show sp |
 | Configure | usrm | get policy · set policy |
