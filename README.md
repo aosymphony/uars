@@ -5,7 +5,7 @@
 | Member | Class | What it does |
 |---|---|---|
 | [usrm](../usrm) | product | user management: local and global accounts, roles and rights, approvals, service accounts, break-glass, access governance (enterprise), the command-line login |
-| [idra](../idra) | product | AO's own identity provider (a fork of Rauthy): web single sign-on, passkeys, Kerberos, OIDC and SAML |
+| [idra](../idra) | product | AO's own identity provider, the Rauthy option: extensions beside unmodified upstream Rauthy — web single sign-on, passkeys, Kerberos, OIDC; SAML comes from the SAML gateway idsa |
 | [idpr](../idpr) | substrate | the identity provider interface every AO service authenticates through: the principal, assurance levels, the token rules, the provider manifest |
 | [usrl](../usrl) | substrate (library) | the user library usrm and every family with authenticated activities compile in |
 
@@ -13,5 +13,14 @@
 - `aoex idau` shows the suite's commands by task: accounts, sign-in and sessions, roles and rights, approvals, access governance, service accounts and break-glass, federation, configure.
 - `aoex idau <member> <command> …` runs a member's command; `aoex idau <command> …` works where one member has the command.
 - The sign-in host is sso.aomation.net, whichever identity provider runs behind it (a public host name names a role, never a family).
-- Still to come (designed in op/idra docs/md/design-identity-authorisation.md): aupr, the authorisation interface; idka, Kanidm; auce, Cedar; idsa, the SAML gateway.
+- idau is AO's alternative to Keycloak.
+- The designed membership (op/idra docs/md/design-identity-authorisation.md), each member built or designed:
+  - usrm, user management: built;
+  - idra, the identity provider on Rauthy: phase 0 built;
+  - idka, the identity provider on Kanidm: designed;
+  - idsa, the SAML gateway, a firm member shared by idra and idka: designed;
+  - idpr, the identity interface: built;
+  - aupr, the authorisation interface: designed;
+  - auce, the Cedar provider behind aupr: designed;
+  - usrl, the user library: built.
 - The members, the groups and how the members work together: [docs/md/suite.md](docs/md/suite.md).
