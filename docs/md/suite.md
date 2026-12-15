@@ -10,7 +10,7 @@ topic: suite
 
 | member | role | why it belongs | commands |
 |---|---|---|---|
-| usrm | product | a product of the suite (accounts) | 130 |
+| usrm | product | a product of the suite (accounts) | 131 |
 | usrl | substrate | the user library usrm and every family with authenticated activities compile in: accounts, roles, sessions, the access checks (a library, no commands of its own) | — |
 | idpr | substrate | the identity provider interface every AO service authenticates through: the principal, assurance levels, the token rules, the provider manifest | 20 |
 
@@ -26,7 +26,7 @@ The tasks are the suite's one grouping: `aoex uars`, the view Commands by task a
 | Account documents | usrm | accept account-document · add account-document · approve account-document · deliver account-documents · list account-documents · open account-document · reject account-document · remove account-document · set account-document-status · show account-document · sign account-document · verify account-document |
 | Sign-in and sessions | usrm | add identity · add key · bind cert · check identity · check keys · end session · handover · identity directory · identity login-options define · identity login-options list · list certs · list identities · list sessions · login · logout · remove key · show session · unbind cert · validate identity · whoami |
 | Sign-in and sessions | idpr | check assertion · check assurance · check token · list profiles · login code · login device · login saml · logout · show assurance · show principal · show profile |
-| Roles and rights | usrm | check access · compile access · define role · deny · list requirements · list roles · revoke |
+| Roles and rights | usrm | authorize · check access · compile access · define role · deny · list requirements · list roles · revoke |
 | Roles and rights | idpr | list requirements |
 | Approvals | usrm | grant approval · list approvals · reject approval · request approval · show approval |
 | Access governance | usrm | apply lifecycle-rules · approve access-request · close access-review · create access-review · decide access-review · define access-approver · define lifecycle-rule · delete lifecycle-rule · end access-request · export access-evidence · list access-approvers · list access-requests · list access-reviews · list lifecycle-rules · reject access-request · remind access-review · request access · review access confirm · show access-review · verify access-evidence |
