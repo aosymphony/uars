@@ -31,7 +31,7 @@ The tasks are the suite's one grouping: `aoex uars`, the view Commands by task a
 | Approvals | usrm | grant approval · list approvals · reject approval · request approval · show approval |
 | Access governance | usrm | apply lifecycle-rules · approve access-request · close access-review · create access-review · decide access-review · define access-approver · define lifecycle-rule · delete lifecycle-rule · end access-request · export access-evidence · list access-approvers · list access-requests · list access-reviews · list lifecycle-rules · reject access-request · remind access-review · request access · review access confirm · show access-review · verify access-evidence |
 | Service accounts and break-glass | usrm | check break-glass · check service-account · create service-account · define break-glass · delete service-account · list service-accounts · rotate service-account · service-account session · show break-glass |
-| Configure | usrm | get policy · set policy |
-| Configure | idpr | apply manifest · diff manifest · docs · get policy · info · render manifest · set policy · show config |
+| Configure | usrm | delete policy · get policy · set policy |
+| Configure | idpr | apply manifest · delete policy · diff manifest · docs · get policy · info · render manifest · set policy · show config |
 
 <!-- END GENERATED suite -->
