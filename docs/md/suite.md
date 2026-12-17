@@ -10,9 +10,9 @@ topic: suite
 
 | member | role | why it belongs | commands |
 |---|---|---|---|
-| usrm | product | a product of the suite (accounts) | 133 |
+| usrm | product | a product of the suite (accounts) | 134 |
 | usrl | substrate | the user library usrm and every family with authenticated activities compile in: accounts, roles, sessions, the access checks (a library, no commands of its own) | — |
-| idpr | substrate | the identity provider interface every AO service authenticates through: the principal, assurance levels, the token rules, the provider manifest | 20 |
+| idpr | substrate | the identity provider interface every AO service authenticates through: the principal, assurance levels, the token rules, the provider manifest | 21 |
 
 ## Commands by task
 
