@@ -8,7 +8,7 @@
 | [idpr](../idpr) | substrate | the identity provider interface every AO service authenticates through: the principal, assurance levels, the token rules, the provider manifest |
 | [usrl](../usrl) | substrate (library) | the user library usrm and every family with authenticated activities compile in |
 
-- Installing uars installs usrm: `aoex install uars`; idpr and usrl come with the families that use them.
+- Installing uars installs usrm: `aoex install --family uars`; idpr and usrl come with the families that use them.
 - `aoex uars` shows the suite's commands by task: accounts, sign-in and sessions, roles and rights, approvals, access governance, service accounts and break-glass, configure.
 - `aoex uars <member> <command> …` runs a member's command; `aoex uars <command> …` works where one member has the command.
 - The sign-in host is sso.aomation.net, whichever identity provider runs behind it (a public host name names a role, never a family).
