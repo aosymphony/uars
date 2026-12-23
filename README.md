@@ -15,3 +15,6 @@
 - AO's own sign-in server is the suite [idas](../idas): the identity provider idra; it is installed instead of Keycloak, never beside it.
 - Still to come (designed in op/idra docs/md/design-identity-authorisation.md): aupr, the authorisation interface; auce, Cedar.
 - The members, the groups and how the members work together: [docs/md/suite.md](docs/md/suite.md).
+- [The manifesto](docs/md/manifesto.md) and [its promises](docs/md/promises.md) — the suite's.
+- [The configuration](docs/md/configs.md) — none of its own; the members'.
+- [Why we win](docs/md/why-we-win.md) — where the suite leads, each claim with the row of the gap analysis it rests on.

@@ -35,3 +35,16 @@ The tasks are the suite's one grouping: `aoex uars`, the view Commands by task a
 | Configure | idpr | apply manifest · delete policy · diff manifest · docs · get policy · info · render manifest · set policy · show config |
 
 <!-- END GENERATED suite -->
+
+## How the members work together
+
+| from | to | what passes | where in the code |
+|---|---|---|---|
+| usrm | usrl | user management is the command line of the user library: accounts, roles and permissions, sessions, the access checks | op/usrm cli/Cargo.toml (`usrl-lib`) |
+| every family | usrl | a family with authenticated activities compiles the user library in and asks the one rights table | op/ao REPOS.toml (`[repo.usrl]`, `library-of = "usrm"`) |
+| idpr | usrm | an AO session of user management becomes the AO principal; usrm's subject links are idpr's link table, read only | op/idpr lib/user (`idpr-user`) |
+| idpr | usrm | the provider of the estate's identity file is idpr's issuer, client and audience | op/idpr lib/user |
+| usrm | an identity provider | a sign-in through Keycloak, the suite idas or a customer's own provider, its groups mapped to roles | `aoex usrm add identity`, `aoex idpr login code`, `aoex idpr login saml` |
+
+- Installing uars installs usrm (`aoex install --family uars`); idpr and usrl come with the families that use them.
+- The suite works the same whichever sign-in server runs: the accounts, the roles and the rights are managed here.
