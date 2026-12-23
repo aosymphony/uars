@@ -1,6 +1,8 @@
 # uars — the users and rights suite
 
 **uars is a suite: the envelope over its members, with nothing of its own.**
+It is AO's users and rights: who may sign in, and what each account may do.
+Users and rights (usrm, idpr) are part of the base that is in every installation; the sign-in server is chosen at install.
 
 | Member | Class | What it does |
 |---|---|---|
