@@ -1,0 +1,94 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh uars example uars-session-assurance
+#
+# AN ACCOUNT, ITS SESSION AND WHAT THE SESSION MAY DO, THROUGH THE SUITE:
+# user management (usrm) defines the login policy, adds the account and logs
+# it in; the identity provider interface (idpr) reads that session's record
+# and says who the principal is, which assurance level the sign-in reached
+# and whether an action's requirement is met. The seam is the session: usrm
+# writes it, idpr judges by it — a one-factor login is aal1, enough for an
+# action that needs aal1, and short of one that needs aal2 (the answer names
+# the step-up). Commands one member has are typed in the suite's short form;
+# `logout` is a command of both members, so the member is named.
+#
+# The account and its password are the run's own; nothing of a live estate
+# is read.
+
+name: uars-session-assurance
+kind: compound
+group: execute
+description: |-
+  An account added and logged in by user management, its session judged by the identity provider interface, every command through the suite: whoami, the principal and its assurance level aal1 from the session's record, an aal1 action allowed, an aal2 action answered with the step-up it needs, the logout.
+runner: shell
+variables:
+  USER_NAME: 'root'        # --user: the first account of the run's estate (the administrator)
+  WORK: ''                 # the run's scratch (bound by the sandbox)
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_IDPR_TOKEN_DIR: $CASE_TMP/user/.ao/idpr
+    AO_SESSION_FILE: $CASE_TMP/work/session
+    AO_USERS_FILE: $CASE_TMP/work/users.toml
+    AO_ROLES_FILE: $CASE_TMP/work/roles.yaml
+    AO_IDENTITY_FILE: $CASE_TMP/work/no-identity.yaml
+tier: journey
+tasks:
+- name: the-run-s-own-estate
+  # the run's own $AO_HOME and $AO_DATA; what `aoex uars` reads in an installation is put there: the register, the suite's tasks, the two members' command lists
+  command: >-
+    set -e; aoex util create directory --directory "${WORK}"; aoex util create directory --directory "$AO_DATA"; aoex util create directory --directory "$HOME";
+    aoex util copy file --source "$_fleet/ao/REPOS.toml" --target "$AO_HOME/ao/REPOS.toml";
+    aoex util copy file --source "$_fleet/ao/specs/catalogs/suites.yaml" --target "$AO_HOME/ao/specs/catalogs/suites.yaml";
+    for m in usrm idpr; do aoex util copy directory --source "$_fleet/$m/specs/run/cli" --target "$AO_HOME/$m/specs/run/cli"; done;
+    aoex uars
+- name: the-account
+  depends_on: [the-run-s-own-estate]
+  # usrm: one factor is enough in this run; the account is added with its password on stdin
+  command: >-
+    set -e; aoex uars define login-policy --factors 1;
+    printf 'Root-pass-1\n' | aoex uars add local-account --user "${USER_NAME}" --password-stdin true > "${WORK}/account.txt";
+    aoex util check text --file "${WORK}/account.txt" --contains "account ${USER_NAME} added"
+- name: the-session
+  depends_on: [the-account]
+  # usrm: the login writes the session; whoami reads it, and the accounts are listed to the account that is logged in
+  command: >-
+    set -e; printf 'Root-pass-1\n' | aoex uars login --user "${USER_NAME}" --password-stdin true > /dev/null 2>&1;
+    aoex uars whoami > "${WORK}/whoami.txt" && aoex util show file --file "${WORK}/whoami.txt";
+    aoex util check text --file "${WORK}/whoami.txt" --matches '^ +assurance: +aal1';
+    aoex uars list local-accounts
+- name: the-principal-and-its-assurance
+  depends_on: [the-session]
+  # idpr: the same session, read through the identity provider interface — the principal and the level its sign-in reached
+  command: >-
+    set -e; aoex uars show principal > "${WORK}/principal.txt" && aoex util show file --file "${WORK}/principal.txt";
+    aoex util check text --file "${WORK}/principal.txt" --matches "^account +${USER_NAME} "; aoex util check text --file "${WORK}/principal.txt" --matches '^assurance aal1 — methods password';
+    aoex uars show assurance
+- name: what-the-session-may-do
+  depends_on: [the-principal-and-its-assurance]
+  # idpr: an action's requirement against the session's level — aal1 is enough for proj.read, short of wfen.queue.change (aal2): the answer names the step-up
+  command: >-
+    set -e; aoex uars idpr list requirements;
+    aoex uars check assurance --action proj.read > "${WORK}/allowed.txt" && aoex util show file --file "${WORK}/allowed.txt";
+    aoex util check text --file "${WORK}/allowed.txt" --matches '^allowed: proj.read needs aal1';
+    aoex util check command --exit 1 --contains 'step-up needed: wfen.queue.change needs aal2' -- aoex uars check assurance --action wfen.queue.change
+- name: the-logout
+  depends_on: [what-the-session-may-do]
+  # usrm ends the session; `logout` is a command of both members, so the member is named
+  command: >-
+    set -e; aoex util check command --exit 2 --contains 'name the member' -- aoex uars logout;
+    aoex uars usrm logout;
+    aoex util check command --exit 1 --contains 'not logged in' -- aoex uars whoami
+edges:
+- from: the-run-s-own-estate
+  to: the-account
+- from: the-account
+  to: the-session
+- from: the-session
+  to: the-principal-and-its-assurance
+- from: the-principal-and-its-assurance
+  to: what-the-session-may-do
+- from: what-the-session-may-do
+  to: the-logout

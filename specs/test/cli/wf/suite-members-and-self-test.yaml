@@ -1,0 +1,103 @@
+# AO workflow — scenario: suite-members-and-self-test
+#
+# THE SUITE IS ITS MEMBERS: `aoex uars` has no code of its own — it lists the
+# members with their role and whether each is installed, and their commands
+# grouped by task; a member's command runs through the suite in the long form
+# (`aoex uars <member> <command>`) and, where one member has the command, in
+# the short form (`aoex uars <command>`), with the member's own answer;
+# a command two members have (`get policy`: usrm and idpr) is refused with the
+# members to name; a word no member has is refused.
+# THE SELF-TEST: of every task and every member installed here, the first
+# command is asked for its help through the suite — long form, and short form
+# where the command is one member's — and must give the member's own text.
+# The estate is the case's own: $AO_HOME holds what an installation holds
+# (register, groups, the members' command lists), nothing of a live estate.
+# kinds: integration
+name: suite-members-and-self-test
+description: |-
+  Scenario: aoex uars (Users and rights) — the members with role and installed state and the tasks in their order (JSON and text, `help` the same), every task's first command of every member answered through the suite in the long and the short form with the member's own help, the roles through both forms, a command of two members refused with the members to name, an unknown word refused (exit 2).
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: journey
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: an-installed-plane
+  # what an installation holds under $AO_HOME and `aoex uars` reads: the fleet
+  # register, the suites' groups, and of every member that answers here
+  # (`aoex <member> --help`) its command list and compound cards. A member
+  # this scenario needs and the host has not built is asked once more, loud,
+  # so the case is a SKIP and no failure.
+  command: >-
+    set -e; aoex util create directory --directory "${WORK}" > /dev/null; aoex util create directory --directory "$AO_DATA" > /dev/null; aoex util create directory --directory "$HOME" > /dev/null;
+    aoex util copy file --source "$_fleet/ao/REPOS.toml" --target "$AO_HOME/ao/REPOS.toml";
+    aoex util copy file --source "$_fleet/ao/specs/catalogs/suites.yaml" --target "$AO_HOME/ao/specs/catalogs/suites.yaml";
+    for m in usrm idpr; do
+    if aoex "$m" --help > /dev/null 2>&1; then
+    for d in "$_fleet/$m" "$_fleet/../cl/$m"; do
+    if aoex util check file --file "$d/specs/run/cli/cli.yaml" --exists true > /dev/null 2>&1; then
+    aoex util copy directory --source "$d/specs/run/cli" --target "$AO_HOME/$m/specs/run/cli" > /dev/null;
+    if aoex util check file --file "$d/specs/run/wf/base" --exists true > /dev/null 2>&1; then aoex util copy directory --source "$d/specs/run/wf/base" --target "$AO_HOME/$m/specs/run/wf/base" > /dev/null; fi;
+    break; fi; done; fi; done;
+    aoex usrm --help > /dev/null; aoex idpr --help > /dev/null;
+- name: the-suite-lists-its-members-and-tasks
+  depends_on: [an-installed-plane]
+  command: >-
+    set -e; aoex uars --output json > "${WORK}/suite.json";
+    aoex util assert --file "${WORK}/suite.json" --path suite --eq uars; aoex util assert --file "${WORK}/suite.json" --path title --eq 'Users and rights';
+    aoex util assert --file "${WORK}/suite.json" --path members --len 3;
+    aoex util assert --file "${WORK}/suite.json" --path members.0.family --eq usrm; aoex util assert --file "${WORK}/suite.json" --path members.0.role --eq product; aoex util assert --file "${WORK}/suite.json" --path members.0.installed --eq true;
+    aoex util assert --file "${WORK}/suite.json" --path members.1.family --eq idpr; aoex util assert --file "${WORK}/suite.json" --path members.1.role --eq substrate; aoex util assert --file "${WORK}/suite.json" --path members.1.installed --eq true;
+    aoex util assert --file "${WORK}/suite.json" --path members.2.family --eq usrl; aoex util assert --file "${WORK}/suite.json" --path members.2.role --eq substrate;
+    aoex util assert --file "${WORK}/suite.json" --path groups --len 9;
+    aoex util assert --file "${WORK}/suite.json" --path groups.0.name --eq accounts; aoex util assert --file "${WORK}/suite.json" --path groups.1.name --eq onboarding; aoex util assert --file "${WORK}/suite.json" --path groups.2.name --eq documents; aoex util assert --file "${WORK}/suite.json" --path groups.3.name --eq sign-in; aoex util assert --file "${WORK}/suite.json" --path groups.4.name --eq rights; aoex util assert --file "${WORK}/suite.json" --path groups.5.name --eq approvals; aoex util assert --file "${WORK}/suite.json" --path groups.6.name --eq governance; aoex util assert --file "${WORK}/suite.json" --path groups.7.name --eq service; aoex util assert --file "${WORK}/suite.json" --path groups.8.name --eq configure;
+    aoex util assert --file "${WORK}/suite.json" --path other --len 0;
+    aoex uars > "${WORK}/suite.txt";
+    aoex util check text --file "${WORK}/suite.txt" --contains 'uars — Users and rights, a suite: the commands of its members, by task';
+    aoex util check text --file "${WORK}/suite.txt" --contains 'aoex uars <member> <command>';
+    aoex util check text --file "${WORK}/suite.txt" --contains 'aoex uars <command>';
+    aoex uars help > "${WORK}/help.txt"; aoex util check file --file "${WORK}/help.txt" --same-as "${WORK}/suite.txt"
+- name: every-task-answers-through-the-suite
+  depends_on: [the-suite-lists-its-members-and-tasks]
+  # the self-test: per task and member the first command — `--help` runs nothing
+  command: >-
+    set -e;
+    python3 -c 'import json,sys,collections; d=json.load(open(sys.argv[1]));
+    own=collections.Counter(c for g in d["groups"] for m in g["members"] if m["installed"] for c in set(m["commands"] or []));
+    [print(m["family"], int(own[m["commands"][0]] == 1), m["commands"][0]) for g in d["groups"] for m in g["members"] if m["installed"] and m["commands"]]' "${WORK}/suite.json" > "${WORK}/tasks.tab";
+    n=0; while read -r m one c; do
+    aoex uars "$m" $c --help > "${WORK}/long.txt" 2> "${WORK}/long.err" || { echo "aoex uars $m $c --help failed"; aoex util show file --file "${WORK}/long.err"; exit 1; };
+    aoex "$m" $c --help > "${WORK}/own.txt" 2> /dev/null || { echo "aoex $m $c --help failed"; exit 1; };
+    aoex util check file --file "${WORK}/long.txt" --same-as "${WORK}/own.txt" > /dev/null || { echo "aoex uars $m $c is not aoex $m $c"; exit 1; };
+    if [ "$one" = 1 ]; then
+    aoex uars $c --help > "${WORK}/short.txt" 2> "${WORK}/short.err" || { echo "aoex uars $c --help failed (the command of $m)"; aoex util show file --file "${WORK}/short.err"; exit 1; };
+    aoex util check file --file "${WORK}/short.txt" --same-as "${WORK}/own.txt" > /dev/null || { echo "aoex uars $c did not go to $m"; exit 1; };
+    fi; n=$((n+1)); done < "${WORK}/tasks.tab";
+    echo "$n task(s) of the members asked through the suite";
+    test "$n" -ge 9
+- name: the-long-and-the-short-form
+  depends_on: [every-task-answers-through-the-suite]
+  command: >-
+    set -e;
+    aoex uars usrm list roles > "${WORK}/long.out" 2> /dev/null; aoex uars list roles > "${WORK}/short.out" 2> /dev/null; aoex usrm list roles > "${WORK}/own.out" 2> /dev/null;
+    aoex util check file --file "${WORK}/long.out" --same-as "${WORK}/own.out"; aoex util check file --file "${WORK}/short.out" --same-as "${WORK}/own.out";
+    aoex util check command --exit 2 --contains 'name the member' -- aoex uars get policy;
+    aoex util check command --exit 2 --contains '`aoex uars usrm get policy …`' -- aoex uars get policy;
+    aoex util check command --exit 2 --contains 'no product of the suite uars has the command no-such-command' -- aoex uars no-such-command
+edges:
+- from: an-installed-plane
+  to: the-suite-lists-its-members-and-tasks
+- from: the-suite-lists-its-members-and-tasks
+  to: every-task-answers-through-the-suite
+- from: every-task-answers-through-the-suite
+  to: the-long-and-the-short-form

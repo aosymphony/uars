@@ -1,0 +1,87 @@
+# AO workflow — scenario: set-policy-through-the-suite
+#
+# A PARAMETER POLICY SET, READ, USED AND DELETED THROUGH THE SUITE: the
+# policies are the members' — `aoex uars usrm set policy` is `aoex usrm set
+# policy`, one store ($AO_DATA/usrm/policies). A dry run writes nothing; the
+# set writes version 1; `get policy` through the suite gives what the member
+# itself gives; `list roles --policy` through the suite (the short form) answers as the
+# member does with the parameters typed; the deleted policy is gone.
+# kinds: integration
+name: set-policy-through-the-suite
+description: |-
+  Scenario: aoex uars usrm set policy + get policy + delete policy and list roles --policy through the suite — the roles as JSON, for a program stored as the policy roles-json (dry run first, then version 1 in the member's store), read back as the member's own get policy gives it, used with --policy with the answer the typed parameters give, deleted and gone (exit 1).
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    HOME: $CASE_TMP/user
+    AO_SESSION_FILE: $CASE_TMP/no-session
+    AO_USERS_FILE: $CASE_TMP/no-accounts.toml
+    AO_ROLES_FILE: $CASE_TMP/no-roles.yaml
+tier: single
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: an-installed-plane
+  # what an installation holds under $AO_HOME and `aoex uars` reads: the fleet
+  # register, the suites' groups, and of every member that answers here
+  # (`aoex <member> --help`) its command list and compound cards. A member
+  # this scenario needs and the host has not built is asked once more, loud,
+  # so the case is a SKIP and no failure.
+  command: >-
+    set -e; aoex util create directory --directory "${WORK}" > /dev/null; aoex util create directory --directory "$AO_DATA" > /dev/null; aoex util create directory --directory "$HOME" > /dev/null;
+    aoex util copy file --source "$_fleet/ao/REPOS.toml" --target "$AO_HOME/ao/REPOS.toml";
+    aoex util copy file --source "$_fleet/ao/specs/catalogs/suites.yaml" --target "$AO_HOME/ao/specs/catalogs/suites.yaml";
+    for m in usrm idpr; do
+    if aoex "$m" --help > /dev/null 2>&1; then
+    for d in "$_fleet/$m" "$_fleet/../cl/$m"; do
+    if aoex util check file --file "$d/specs/run/cli/cli.yaml" --exists true > /dev/null 2>&1; then
+    aoex util copy directory --source "$d/specs/run/cli" --target "$AO_HOME/$m/specs/run/cli" > /dev/null;
+    if aoex util check file --file "$d/specs/run/wf/base" --exists true > /dev/null 2>&1; then aoex util copy directory --source "$d/specs/run/wf/base" --target "$AO_HOME/$m/specs/run/wf/base" > /dev/null; fi;
+    break; fi; done; fi; done;
+    aoex usrm --help > /dev/null; aoex idpr --help > /dev/null;
+- name: set-the-policy
+  depends_on: [an-installed-plane]
+  command: >-
+    set -e;
+    aoex uars usrm set policy --command 'list roles' --name roles-json --output json --description 'the roles as JSON, for a program' --dry-run true > "${WORK}/dry.txt";
+    aoex util check text --file "${WORK}/dry.txt" --contains 'would be set as version 1'; aoex util check file --file "$AO_DATA/usrm/policies/list.roles/roles-json.yaml" --exists false;
+    aoex uars usrm set policy --command 'list roles' --name roles-json --output json --description 'the roles as JSON, for a program' > "${WORK}/set.txt";
+    aoex util check text --file "${WORK}/set.txt" --contains 'set as version 1'; aoex util check file --file "$AO_DATA/usrm/policies/list.roles/roles-json.yaml" --min-bytes 1
+- name: get-the-policy
+  depends_on: [set-the-policy]
+  command: >-
+    set -e;
+    aoex uars usrm get policy --command 'list roles' --name roles-json --output json > "${WORK}/get.json";
+    aoex util assert --file "${WORK}/get.json" --path family --eq usrm; aoex util assert --file "${WORK}/get.json" --path policies --len 1;
+    aoex util assert --file "${WORK}/get.json" --path policies.0.name --eq roles-json; aoex util assert --file "${WORK}/get.json" --path policies.0.version --eq 1;
+    aoex util assert --file "${WORK}/get.json" --path policies.0.command --eq 'list roles'; aoex util assert --file "${WORK}/get.json" --path policies.0.parameters.output --eq json;
+    aoex usrm get policy --command 'list roles' --name roles-json --output json > "${WORK}/own.json";
+    aoex util check file --file "${WORK}/get.json" --same-as "${WORK}/own.json"
+- name: run-with-the-policy
+  depends_on: [get-the-policy]
+  command: >-
+    set -e;
+    aoex uars list roles --policy roles-json > "${WORK}/by-policy.out" 2> /dev/null;
+    aoex usrm list roles --output json > "${WORK}/by-flags.out" 2> /dev/null;
+    aoex util check file --file "${WORK}/by-policy.out" --same-as "${WORK}/by-flags.out"; aoex util check file --file "${WORK}/by-policy.out" --min-bytes 1
+- name: delete-the-policy
+  depends_on: [run-with-the-policy]
+  command: >-
+    set -e;
+    aoex uars usrm delete policy --command 'list roles' --name roles-json > "${WORK}/delete.txt" 2>&1;
+    aoex util check file --file "$AO_DATA/usrm/policies/list.roles/roles-json.yaml" --exists false;
+    aoex util check command --exit 1 --contains 'no policy' -- aoex uars usrm get policy --command 'list roles' --name roles-json
+edges:
+- from: an-installed-plane
+  to: set-the-policy
+- from: set-the-policy
+  to: get-the-policy
+- from: get-the-policy
+  to: run-with-the-policy
+- from: run-with-the-policy
+  to: delete-the-policy
